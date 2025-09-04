@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant Bot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .chat-container {
+            width: 450px;
+            height: 650px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            position: relative;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chat-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .chat-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            position: relative;
+        }
+
+        .chat-header p {
+            font-size: 14px;
+            opacity: 0.9;
+            position: relative;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 2s infinite;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 16px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+            animation: slideIn 0.4s ease-out;
+            position: relative;
+        }
+
+        .bot-message {
+            background: linear-gradient(135deg, #334155, #475569);
+            color: #f8fafc;
+            align-self: flex-start;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(71, 85, 105, 0.5);
+        }
+
+        .user-message {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.6;
+            margin-top: 8px;
+        }
+
+        .chat-input-container {
+            padding: 24px;
+            background: rgba(30, 41, 59, 0.6);
+            border-top: 1px solid rgba(71, 85, 105, 0.3);
+            position: relative;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .chat-input {
+            width: 100%;
+            padding: 16px 50px 16px 20px;
+            border: 1px solid rgba(71, 85, 105, 0.5);
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: rgba(51, 65, 85, 0.8);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-input::placeholder {
+            color: rgba(148, 163, 184, 0.8);
+        }
+
+        .chat-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+            background: rgba(51, 65, 85, 0.9);
+        }
+
+        .send-button {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .send-button:hover {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background: linear-gradient(135deg, #334155, #475569);
+            padding: 16px 20px;
+            border-radius: 20px;
+            border-bottom-left-radius: 6px;
+            border: 1px solid rgba(71, 85, 105, 0.5);
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-12px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.6);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(71, 85, 105, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🤖 AI Assistant</h1>
+            <p><span class="status-dot"></span>Ready to help with anything</p>
+        </div>
+        
+        <div class="chat-messages" id="messages">
+            <div class="message bot-message">
+                Hello! I'm your AI assistant. I can help you with questions, provide information, solve problems, and have conversations on a wide range of topics. What would you like to know or discuss?
+                <div class="message-time" id="time1"></div>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+        
+        <div class="chat-input-container">
+            <div class="input-wrapper">
+                <input type="text" id="chatInput" class="chat-input" placeholder="Ask me anything..." onkeypress="handleKeyPress(event)">
+                <button class="send-button" onclick="sendMessage()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m5 12 7-7 7 7M12 5v14"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const responses = {
+            greeting: [
+                "Hello! How can I assist you today?",
+                "Hi there! What can I help you with?",
+                "Hey! I'm here to help. What's on your mind?"
+            ],
+            
+            weather: [
+                "I'd love to help with weather information, but I don't have access to real-time weather data. I recommend checking a reliable weather service like Weather.com or your local weather app for the most accurate forecast!",
+                "For current weather conditions, I suggest checking your preferred weather app or website. They'll have the most up-to-date information for your location."
+            ],
+            
+            time: () => {
+                const now = new Date();
+                return `The current time is ${now.toLocaleTimeString()}. Is there anything else I can help you with?`;
+            },
+            
+            help: [
+                "I'm here to help! You can ask me about various topics like general knowledge, explanations of concepts, writing assistance, problem-solving, or just have a casual conversation. What interests you?",
+                "I can assist with many things including answering questions, explaining concepts, helping with writing, providing information, and more. What would you like to explore?"
+            ],
+            
+            default: [
+                "That's an interesting question! While I can discuss many topics, I work best with specific questions. Could you tell me more about what you're looking for?",
+                "I'd be happy to help! Could you provide a bit more detail about what you'd like to know or discuss?",
+                "Interesting! I'm here to assist. What specific aspect would you like me to help you with?",
+                "I'm ready to help! Could you give me a bit more context about what you're looking for?"
+            ]
+        };
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function findBestResponse(question) {
+            const q = question.toLowerCase();
+            
+            if (q.includes('hello') || q.includes('hi') || q.includes('hey') || q.includes('good morning') || q.includes('good afternoon')) {
+                return getRandomResponse(responses.greeting);
+            }
+            
+            if (q.includes('weather') || q.includes('temperature') || q.includes('rain') || q.includes('sunny')) {
+                return getRandomResponse(responses.weather);
+            }
+            
+            if (q.includes('time') || q.includes('clock')) {
+                return responses.time();
+            }
+            
+            if (q.includes('help') || q.includes('what can you do') || q.includes('capabilities')) {
+                return getRandomResponse(responses.help);
+            }
+            
+            if (q.includes('your name') || q.includes('who are you')) {
+                return "I'm an AI assistant created to help answer questions and have conversations. You can call me Assistant! What would you like to know?";
+            }
+            
+            if (q.includes('thank')) {
+                return "You're very welcome! I'm glad I could help. Is there anything else you'd like to know?";
+            }
+            
+            if (q.includes('bye') || q.includes('goodbye') || q.includes('see you')) {
+                return "Goodbye! It was great chatting with you. Feel free to come back anytime if you have more questions!";
+            }
+            
+            return getRandomResponse(responses.default);
+        }
+
+        function getRandomResponse(responseArray) {
+            return responseArray[Math.floor(Math.random() * responseArray.length)];
+        }
+
+        function addMessage(content, isUser = false) {
+            const messages = document.getElementById('messages');
+            const message = document.createElement('div');
+            message.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            
+            const messageText = document.createElement('div');
+            messageText.textContent = content;
+            message.appendChild(messageText);
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = getCurrentTime();
+            message.appendChild(timeDiv);
+            
+            messages.appendChild(message);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function showTyping() {
+            const typing = document.getElementById('typingIndicator');
+            typing.style.display = 'flex';
+            const messages = document.getElementById('messages');
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typingIndicator');
+            typing.style.display = 'none';
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            addMessage(question, true);
+            showTyping();
+            
+            setTimeout(() => {
+                hideTyping();
+                const response = findBestResponse(question);
+                addMessage(response);
+            }, 1200 + Math.random() * 800);
+            
+            input.value = '';
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Initialize first message time
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('time1').textContent = getCurrentTime();
+        });
+    </script>
+</body>
+</html>
